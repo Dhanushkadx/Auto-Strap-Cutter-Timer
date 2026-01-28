@@ -45,7 +45,8 @@ void Task2code( void * pvParameters ){
  // esp_task_wdt_init(1, true);
   while(1){
 	  vTaskDelay(1 / portTICK_RATE_MS);
-	  logic_function();  
+	  logic_function(); 
+    detect_long_short_spegathi_mode(); 
   } 
 }
 //Task1code: TB com loop
@@ -53,13 +54,22 @@ void Task3code( void * pvParameters ){
   Serial.print("Task3 running on core ");
   Serial.println(xPortGetCoreID());
   //esp_task_wdt_init(10, true);
-  while(1){
-	   vTaskDelay(1 / portTICK_RATE_MS);
-	  collector_fn();
-  //
-  } 
+  
+  while (1)
+  {
+    /* code */
+    // switch for spegathi length mode selsction
+    vTaskDelay(1 / portTICK_RATE_MS);
+    if(long_spegathi_mode){
+        LONG_collector_fn();    
+     }
+    else{
+        SHORT_collector_fn();
+    }
+  
 }
 
+}
 
 void setup() {
 

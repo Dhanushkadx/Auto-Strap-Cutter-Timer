@@ -13,6 +13,7 @@
 #include "statments.h"
 #include "pinsx.h"
 extern uint8_t pulseCount;
+extern bool long_spegathi_mode;
 // high CONT
 void fn_production_idle_detect();
 
@@ -28,7 +29,11 @@ void fn_asider_step2();
 
 void logic_function();
 
-void collector_fn();
+void LONG_collector_fn();
+
+void SHORT_collector_fn();
+
+void detect_long_short_spegathi_mode();
 
 #endif
 
