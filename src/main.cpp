@@ -22,7 +22,7 @@ TimerSW Timer_idle_detect;
 TaskHandle_t Task1;
 TaskHandle_t Task2;
 TaskHandle_t Task3;
-
+TaskHandle_t Task4;
 //Task1code: TB com loop
 void Task1code( void * pvParameters ){
   Serial.print("Task1 running on core ");
@@ -60,13 +60,25 @@ void Task3code( void * pvParameters ){
   } 
 }
 
+//nextion task  
+void Task4code( void * pvParameters ){
+  Serial.print("Task4 running on core ");
+  Serial.println(xPortGetCoreID());
+ // esp_task_wdt_init(10, true);
+  while(1){
+     vTaskDelay(10 / portTICK_RATE_MS);
+    loop_nextion();
+  //
+  } 
+}
+
 
 void setup() {
 
   initPixelBright(); 
 
   Serial.begin(115200);
-  
+  setup_nextion();
   Serial.println("Starting up...");
   //setup_lcd();
 
@@ -153,6 +165,15 @@ Timer_idle_detect.previousMillis = millis();
             NULL,        /* parameter of the task */
             1,           /* priority of the task */
             &Task3,      /* Task handle to keep track of created task */
+            1);          /* pin task to core 1 */
+
+  xTaskCreatePinnedToCore(
+            Task4code,   /* Task function. */
+            "Task4",     /* name of task. */
+            10000,       /* Stack size of task */
+            NULL,        /* parameter of the task */
+            1,           /* priority of the task */
+            &Task4,      /* Task handle to keep track of created task */
             1);          /* pin task to core 1 */
 }
 

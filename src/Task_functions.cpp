@@ -1,6 +1,17 @@
 
 
 #include "Task_functions.h"
+// Declare buttons by page ID and component ID
+NexButton b1 = NexButton(0, 1, "b1");  // Page 0, Component 1, name "b1"
+NexButton b2 = NexButton(0, 2, "b2");  // Page 0, Component 2, name "b2"
+NexText t0 = NexText(0, 1, "t0"); // Example: a text object
+
+NexTouch *nex_listen_array[] = {
+    &b1,
+    &b2
+};
+
+
 
 TimerSW Timer_asiderStart_delay;
 TimerSW Timer_air_flow_delay;
@@ -171,4 +182,36 @@ static uint8_t now_state, prev_state=0;
 			break;
 	}
 
+}
+
+
+
+void setup_nextion() {
+
+  // Start Serial2 for Nextion
+  Serial2.begin(9600,SERIAL_8N1,32,33);//fonaSerial->begin(9600, SERIAL_8N1, ESP_RXD, ESP_TXD);
+
+  Serial.println("Nextion Init...");
+  
+  // Initialize Nextion
+  nexInit();  
+  b1.attachPop(b1PopCallback);
+	b2.attachPop(b2PopCallback);
+}
+
+void loop_nextion() {
+  // Example: set text on the Nextion screen
+  // Library handles touch polling automatically
+    nexLoop(nex_listen_array);
+  delay(100);
+  //erial.println("Nextion Loop running...");
+}
+
+
+void b1PopCallback(void *ptr) {
+    // Action when B1 pressed
+}
+
+void b2PopCallback(void *ptr) {
+    // Action when B2 pressed
 }

@@ -12,6 +12,16 @@
 #include "TimerSW.h"
 #include "statments.h"
 #include "pinsx.h"
+#include <Nextion.h>
+
+// Nextion object: (Serial port, baud rate)
+#define nexSerial Serial2
+
+extern void setup_nextion();
+extern void loop_nextion();
+extern void b1PopCallback(void *ptr);
+extern void b2PopCallback(void *ptr);
+
 extern uint8_t pulseCount;
 // high CONT
 void fn_production_idle_detect();
