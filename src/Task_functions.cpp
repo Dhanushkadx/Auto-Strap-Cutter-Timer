@@ -63,11 +63,11 @@ bool fn_asider() {
 	vTaskDelay(1/ portTICK_RATE_MS);
 	asider_delay = asider_delay -1;
 	if(asider_delay<=0){
-		digitalWrite(RELAY1, HIGH); // Turn on RELAY
-		Serial.println("relay 1 done");
+		digitalWrite(HOLD_CYLINDER, HIGH);
+		Serial.println("hold cylinder done");
 		return 1;
   	}
-	if(digitalRead(PIN_INPUT1)==HIGH){ // if input1 is LOW		
+	if(digitalRead(START_SENSOR)==HIGH){
 		return 0; // exit aside function
 	}
   }
@@ -80,8 +80,8 @@ void fn_asider_step2() {  // This is an aside function
 
   delay(1000);
   //vTaskDelay(500/ portTICK_RATE_MS);
-  digitalWrite(RELAY1, LOW); // Turn on RELAY1  
-  //digitalWrite(RELAY2, LOW); // Turn on RELAY2
+  digitalWrite(HOLD_CYLINDER, LOW);
+  //digitalWrite(AIR_FLOW, LOW);
   signalx = true;
   
 }
@@ -92,82 +92,91 @@ void collector_fn(){
 	};
 	signalx=false;
 	delay(500);
-	digitalWrite(RELAY2,LOW);
-	digitalWrite(RELAY3,HIGH);
+	digitalWrite(AIR_FLOW, LOW);
+	digitalWrite(COLLECT_CYLINDER, HIGH);
 	delay(1000);
-	digitalWrite(RELAY3,LOW);
+	digitalWrite(COLLECT_CYLINDER, LOW);
 }
 
 
+// Main state machine — called repeatedly from Task2 (Core 1)
+// Flow: IDLE → HOLD → WAIT_CYL_DOWN → CUT → RELEASE → DONE → IDLE
 void logic_function(){
-//read potentio meter and print it
-//Serial.println(map(analogRead(33), 0, 4095, 0, 3000));
-fn_production_idle_detect();
-static uint8_t now_state, prev_state=0;
-//switch for state controll
+	fn_production_idle_detect();
+	static uint8_t now_state, prev_state = 0;
+
 	switch(now_state){
-		case 0: //idle state
-			if(prev_state!=now_state){
-				prev_state=now_state;
-			}
-			if(digitalRead(PIN_INPUT1)==LOW){ // if input1 is LOW		
-				fn_productionCounter_idle_detect_timer_reset();	
-				now_state=1; // go to state 1
+
+		// ── STATE 0: IDLE ────────────────────────────────────────────────
+		// Wait for a strap to be detected on START_SENSOR
+		case 0:
+			if(prev_state != now_state) prev_state = now_state;
+
+			if(digitalRead(START_SENSOR) == LOW){      // strap detected
+				fn_productionCounter_idle_detect_timer_reset();
+				now_state = 1;
 			}
 			break;
-		case 1: //state 1
-			// activate asider function
-			if(prev_state!=now_state){
-				prev_state=now_state;
+
+		// ── STATE 1: HOLD ─────────────────────────────────────────────────
+		// Activate hold cylinder with potentiometer-controlled delay.
+		// If START_SENSOR goes HIGH before delay ends, abort back to IDLE.
+		case 1:
+			if(prev_state != now_state){
+				prev_state = now_state;
 				if(!fn_asider()){
-					now_state=0; 
+					now_state = 0;                     // signal lost — abort
 					Serial.println("signal lost");
-				}
-				else{
-					now_state=2; // go to state 2
+				} else {
+					now_state = 2;                     // hold cylinder activated
 					Serial.println("asider done");
 				}
 			}
-			
-			// if(digitalRead(PIN_INPUT1)==LOW){ // if input1 is LOW		
-			// 	now_state=2; // go to state 2
-			// }
 			break;
-		case 2: //state 2
-			if(prev_state!=now_state){
-				prev_state=now_state;						
-			}
-			Serial.println("stage 2");
-			if(digitalRead(PIN_INPUT3)==LOW){// wait for cylinder goes down
-				now_state=3; // go to state 3
+
+		// ── STATE 2: WAIT FOR CYLINDER END-OF-STROKE ─────────────────────
+		// Hold cylinder is moving down — wait until it reaches the bottom
+		case 2:
+			if(prev_state != now_state) prev_state = now_state;
+
+			if(digitalRead(CYL_END_STROKE) == LOW){    // cylinder fully down
+				now_state = 3;
 			}
 			break;
-		case 3: //state 2
-			if(prev_state!=now_state){
-				prev_state=now_state;		
-				digitalWrite(RELAY2, HIGH); // Turn on RELAY2 Air flow on
+
+		// ── STATE 3: CUT ──────────────────────────────────────────────────
+		// Turn on air flow (cutter), wait for cutter confirmation sensor
+		case 3:
+			if(prev_state != now_state){
+				prev_state = now_state;
+				digitalWrite(AIR_FLOW, HIGH);          // start air/cutter
 			}
-			Serial.println("stage 3");
-			if(digitalRead(PIN_INPUT2)==LOW){// wait for cutter
-				now_state=4; // go to state 3
-			}
-			break;
-		case 4: //state 2
-			if(prev_state!=now_state){
-				prev_state=now_state;				
-			}
-			fn_asider_step2();
-			now_state=5; // go to state 3
-			break;
-		case 5: //state 3		
-			if(prev_state!=now_state){
-				prev_state=now_state;	
-				now_state=0; // go to state 0
-				fn_productionCounter(); // call production counter function
+			if(digitalRead(CUTTER_CONFIRM) == LOW){    // cut complete
+				now_state = 4;
 			}
 			break;
+
+		// ── STATE 4: RELEASE ──────────────────────────────────────────────
+		// Release the hold cylinder, trigger collect cylinder via Task3
+		case 4:
+			if(prev_state != now_state) prev_state = now_state;
+
+			fn_asider_step2();                         // release hold + signal collector
+			now_state = 5;
+			break;
+
+		// ── STATE 5: DONE ─────────────────────────────────────────────────
+		// Increment production counter and return to IDLE
+		case 5:
+			if(prev_state != now_state){
+				prev_state = now_state;
+				fn_productionCounter();
+				now_state = 0;
+			}
+			break;
+
 		default:
-			now_state=0;
+			now_state = 0;
 			break;
 	}
 

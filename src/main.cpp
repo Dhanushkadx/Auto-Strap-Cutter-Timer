@@ -61,32 +61,43 @@ void Task3code( void * pvParameters ){
 }
 
 
+void relayStartupTest() {
+  const uint8_t relays[] = { HOLD_CYLINDER, AIR_FLOW, COLLECT_CYLINDER, RELAY4, RELAY5, RELAY6 };
+  for (uint8_t i = 0; i < 6; i++) {
+    digitalWrite(relays[i], HIGH);
+    delay(200);
+    digitalWrite(relays[i], LOW);
+  }
+}
+
 void setup() {
 
-  initPixelBright(); 
+  initPixelBright();
 
   Serial.begin(115200);
   
   Serial.println("Starting up...");
   //setup_lcd();
 
-  pinMode(PIN_INPUT1, INPUT); // input0
-  pinMode(PIN_INPUT2, INPUT); // input1
-  pinMode(PIN_INPUT3, INPUT); // input2      
-  pinMode(PIN_INPUT4, INPUT); // input3
+  pinMode(START_SENSOR, INPUT);
+  pinMode(CUTTER_CONFIRM, INPUT);
+  pinMode(CYL_END_STROKE, INPUT);
+  pinMode(PIN_INPUT4, INPUT);
 
-  pinMode(RELAY1, OUTPUT);
-  digitalWrite(RELAY1, LOW);
-  pinMode(RELAY2, OUTPUT);
-  digitalWrite(RELAY2, LOW);
-  pinMode(RELAY3, OUTPUT);
-  digitalWrite(RELAY3, LOW);
+  pinMode(HOLD_CYLINDER, OUTPUT);
+  digitalWrite(HOLD_CYLINDER, LOW);
+  pinMode(AIR_FLOW, OUTPUT);
+  digitalWrite(AIR_FLOW, LOW);
+  pinMode(COLLECT_CYLINDER, OUTPUT);
+  digitalWrite(COLLECT_CYLINDER, LOW);
   pinMode(RELAY4, OUTPUT);
   digitalWrite(RELAY4, LOW);
   pinMode(RELAY5, OUTPUT);
   digitalWrite(RELAY5, LOW);
   pinMode(RELAY6, OUTPUT);
   digitalWrite(RELAY6, LOW);
+
+  //relayStartupTest();
 
 // init SPIFFS
   if(!SPIFFS.begin(true)){
