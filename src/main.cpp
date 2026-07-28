@@ -156,10 +156,17 @@ Timer_idle_detect.previousMillis = millis();
             &Task1,     /* Task handle to keep track of created task */
             0);             
 
+  // Stack sizes are in BYTES here, not words: ESP-IDF's xTaskCreate differs from
+  // vanilla FreeRTOS on this. Task2 was 2000 B while logic_function() calls
+  // Serial.printf_P, whose vsnprintf can take 300-600 B on its own — over the
+  // edge once the state machine's own frames and the interrupt allowance are
+  // added. Task3 was 1000 B, barely above configMINIMAL_STACK_SIZE (~768 B).
+  // A FreeRTOS stack overflow aborts the CPU immediately, which is what the
+  // unexplained stops look like.
   xTaskCreatePinnedToCore(
             Task2code,   /* Task function. */
             "Task2",     /* name of task. */
-            2000,       /* Stack size of task */
+            10000,      /* Stack size of task (bytes) */
             NULL,        /* parameter of the task */
             1,           /* priority of the task */
             &Task2,      /* Task handle to keep track of created task */
@@ -168,7 +175,7 @@ Timer_idle_detect.previousMillis = millis();
   xTaskCreatePinnedToCore(
             Task3code,   /* Task function. */
             "Task3",     /* name of task. */
-            1000,       /* Stack size of task */
+            4096,       /* Stack size of task (bytes) */
             NULL,        /* parameter of the task */
             1,           /* priority of the task */
             &Task3,      /* Task handle to keep track of created task */
