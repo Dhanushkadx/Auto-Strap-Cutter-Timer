@@ -15,10 +15,10 @@
 #include "WiFi.h"
 #include "TimerSW.h"
 #include "PubSubClient.h"
-//extern char macStr[18];
-//extern char device_id_macStr[18];
-//extern bool wifiStarted;
-//extern bool wifiIPgot;
+extern char macStr[18];
+extern char device_id_macStr[18];
+extern bool wifiStarted;
+extern bool wifiIPgot;
 // extern IPAddress local_IP;
 // extern IPAddress gateway;
 // extern IPAddress subnet;
@@ -28,7 +28,10 @@
 //extern PubSubClient client;
 extern systemConfigTypedef_struct structSysConfig;
 extern systemDataTypedef_struct structSysData;
-extern SemaphoreHandle_t  xMutex_dataTB;
+// xMutex_dataTB is gone. It was only ever taken on the reader side (tbBroker,
+// Task1) while Task2 wrote the counters lock-free, so it protected nothing.
+// Ownership replaces it: Task2 is the sole writer, and other tasks post a
+// domain_cmd instead of writing. See cutter_cmd.h.
 //extern bool configMode_enable;
 
 extern volatile bool ledState;

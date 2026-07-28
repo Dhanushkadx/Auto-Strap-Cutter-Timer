@@ -1,3 +1,9 @@
+#ifndef PINSX_H_
+#define PINSX_H_
+
+// Board selection — default_config.h keys the hw_caps model string off this.
+#define IOT_PULSE_X
+
  // Specific pin mappings for IOT_PULSE_X
     #define RELAY1 13
     #define RELAY2 27
@@ -13,6 +19,16 @@
     #define PIN_INPUT4 36
 
     #define PIN_POTENTIOMETER 33
+
+    // Config/portal button. NOT the reference board's assignment: there
+    // PIN_PROGRAM is PIN_INPUT4 = GPIO39, but on this board inputs 3 and 4 are
+    // swapped and GPIO39 carries CYL_END_STROKE. GPIO36 is the free one here.
+    //
+    // GPIO34-39 are input-only with NO internal pull-up, so INPUT_PULLUP on this
+    // pin is a silent no-op — it needs an external pull-up to 3V3 or the portal
+    // will trigger on noise.
+    #define PIN_PROGRAM         PIN_INPUT4   // GPIO36
+
     // Logical names — inputs
     #define START_SENSOR        PIN_INPUT1   // strap presence / trigger
     #define CUTTER_CONFIRM      PIN_INPUT2   // cutter done sensor
@@ -31,3 +47,9 @@
     // Define the LED pin and the number of LEDs in the WS2812B strip
     #define RGB_LED_PIN 23        // GPIO pin where WS2812B is connected
     #define NUM_LEDS 1       // Only one LED
+
+// NOTE: unlike the sewing client, no status LED is mapped onto a relay here.
+// RELAY1/2/3 drive HOLD_CYLINDER / AIR_FLOW / COLLECT_CYLINDER — blinking them
+// as indicators would fire the pneumatics. core/led_status uses the WS2812 above.
+
+#endif /* PINSX_H_ */

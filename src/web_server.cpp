@@ -7,7 +7,7 @@
 */
 
 #include <Arduino.h>
-#include <SPIFFS.h>
+#include <LittleFS.h>
 #include <WiFi.h>
 #include <ESPAsyncWebServer.h>
 #include <AsyncWebSocket.h>
@@ -16,26 +16,13 @@
 #include <AsyncElegantOTA.h>
 
 
-char macStr[18];
-char device_id_macStr[18];
-// Initialize underlying client, used to establish a connection
-WiFiClient espClient;
+// The STA link layer moved to core/wifi_com.cpp, which now owns wifiStarted,
+// wifiIPgot, the static-IP globals, the three WiFi event handlers and
+// initWiFi_STA(). Keeping copies here produced duplicate symbols at link time.
+// macStr/device_id_macStr moved to main.cpp with the other device globals.
+// espClient is gone with tbBroker — wifi_mqtt.cpp owns its own (TLS) client.
 unsigned long ota_progress_millis = 0;
 int status_wifi;
-bool wifiStarted = false;
-bool wifiIPgot = false;
-TimerSW Timer_WIFIrecon;
-
-// Set your Static IP address
-IPAddress local_IP(10, 0, 0, 100);
-//IPAddress local_IP(192,168,43,10);
-
-// Set your Gateway IP address
-IPAddress gateway(10, 0, 0, 1);
-
-IPAddress subnet(255, 255, 255, 0);
-IPAddress primaryDNS(8, 8, 8, 8);   //optional
-IPAddress secondaryDNS(8, 8, 4, 4); //optional
 byte bssid[] = {0xac, 0x71, 0x2e, 0x2e, 0xcc, 0x1a};
 long previousMillis =0;
 long interval = 30000;
@@ -49,14 +36,15 @@ AsyncWebServer server(HTTP_PORT);
 
 
 void initWebServerTimers(){
-	Timer_WIFIrecon.interval = 60000;
-	
+	// The WiFi reconnect timer lives in core/wifi_com.cpp now and is primed by
+	// initWiFi_STA(). Nothing left to set up here, but the call is kept so the
+	// setup() sequence stays stable if web-server timers come back.
 }
 
 void initWebServices()
 {
 	Serial.println(F("setting web socket"));
-	//initSPIFFS();
+	//initLittleFS();
 	//initWiFi_AP();
 	//WiFi.begin(WIFI_SSID, WIFI_PASS);
 	initWebSocket();
@@ -76,25 +64,6 @@ void initWebSocket() {
 	server.addHandler(&ws);
 }
 
-
-void initWiFi_STA(){
-	WiFi.mode(WIFI_STA);
-	WiFi.onEvent(WiFiStationConnected, WiFiEvent_t::ARDUINO_EVENT_WIFI_STA_CONNECTED);
-	WiFi.onEvent(WiFiGotIP, WiFiEvent_t::ARDUINO_EVENT_WIFI_STA_GOT_IP);
-	WiFi.onEvent(WiFiStationDisconnected, WiFiEvent_t::ARDUINO_EVENT_WIFI_STA_DISCONNECTED);
-	 
-	Serial.println(WiFi.macAddress());
-	#ifdef FORCE_BSSID
-	// Configures static IP address
-	if (!WiFi.config(local_IP, gateway, subnet, primaryDNS, secondaryDNS)) {
-		Serial.println(F("STA Failed to configure"));
-	}
-		WiFi.begin(structSysConfig.wifipass_sta, structSysConfig.wifipass_sta,6,bssid);
-	#else
-		WiFi.begin(structSysConfig.wifissid_sta, structSysConfig.wifipass_sta);
-	#endif
-	Serial.printf_P(PSTR("Connecting to [%s] \n"), structSysConfig.wifissid_sta); 
-}
 
 void initWiFi_AP() {
 	
@@ -127,46 +96,10 @@ void initWiFi_AP() {
 }
 
 
-void WiFiStationConnected(WiFiEvent_t event, WiFiEventInfo_t info){
-	Serial.printf("WiFi - Connected to %s\n", structSysConfig.wifissid_sta);
-	wifiStarted = true;
-
-  }
-  
-  void WiFiGotIP(WiFiEvent_t event, WiFiEventInfo_t info){
-	
-	Serial.println(F("IP address: "));
-	Serial.println(WiFi.localIP());	
-	char IP[] = "xxx.xxx.xxx.xxx";          // buffer
-	IPAddress ip = WiFi.localIP();
-	String my_ip = ip.toString();
-	initRTC();
-	wifiIPgot = true;
-	
-  }
-  
-  void WiFiStationDisconnected(WiFiEvent_t event, WiFiEventInfo_t info){
-	WiFi.reconnect();
-	if(wifiStarted){// Loop until we're reconnected
-		Timer_WIFIrecon.previousMillis = millis();
-		wifiStarted = false;
-		wifiIPgot = false;
-	}
-	
-	vTaskDelay(500 / portTICK_RATE_MS);
-	if (Timer_WIFIrecon.Timer_run()) {
-		Serial.println(F("WiFi connection timeout"));
-		//ConfigManager :: saveSystemData(structSysData);
-		//WiFi.disconnect();
-		//ESP.restart();
-		return;
-	}
-  }
-
-void initSPIFFS() {
+void initLittleFS() {
 	Serial.println(F("init SPIFF"));
-	if (!SPIFFS.begin()) {
-		Serial.println("Cannot mount SPIFFS volume...");
+	if (!LittleFS.begin()) {
+		Serial.println("Cannot mount LittleFS volume...");
 		while (1) {
 			delay(100);
 		}
@@ -192,7 +125,7 @@ void onRootRequest(AsyncWebServerRequest *request) {
 		 path = "/index.html";
 	 }
 
-	 request->send(SPIFFS, path, "text/html", false, processor);
+	 request->send(LittleFS, path, "text/html", false, processor);
 }
 
  // Send a GET request to <ESP_IP>/get?inputString=<inputMessage>
@@ -200,7 +133,7 @@ void onGetRequest(AsyncWebServerRequest *request) {
 	String inputMessage;
 	char buffer[50];
 	if (request->hasParam("wifissid_sta")) {// I need to know the source web page of the GET request if this para available it s mean page is zone page
-		File fileToReadx = SPIFFS.open("/system_config.json") ;
+		File fileToReadx = LittleFS.open("/system_config.json") ;
 		DynamicJsonDocument docrx(JSON_DOC_SIZE_DEVICE_DATA);
 		deserializeJson(docrx,  fileToReadx);
 		fileToReadx.close();
@@ -302,7 +235,7 @@ void onGetRequest(AsyncWebServerRequest *request) {
 			docrx[buffer]= inputMessage;
 		}
 
-		File fileToWritex = SPIFFS.open("/system_config.json", FILE_WRITE);		
+		File fileToWritex = LittleFS.open("/system_config.json", FILE_WRITE);		
 		serializeJson(docrx,  fileToWritex);
 		fileToWritex.close();
 	}
@@ -314,13 +247,13 @@ void onGetRequest(AsyncWebServerRequest *request) {
 void initWebServer() {
 	server.on("/", onRootRequest);
 	server.on("/get", onGetRequest);
-	server.serveStatic("/", SPIFFS, "/");
+	server.serveStatic("/", LittleFS, "/");
 	//server.setAuthentication(http_username, systemConfig.installer_pass);
 	AsyncElegantOTA.begin(&server);    // Start AsyncElegantOTA
   	server.begin();
   	Serial.println("HTTP server started");
 	/*server
-	.serveStatic("/", SPIFFS, "/www/")
+	.serveStatic("/", LittleFS, "/www/")
 	.setDefaultFile("default.html")
 	.setAuthentication("user", "pass");*/
 }

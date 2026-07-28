@@ -4,7 +4,7 @@ bool ConfigManager::configMode_enable = false;
 bool file_creat = false;
 // System configuration functions
 void ConfigManager::saveSystemConfig(const systemConfigTypedef_struct &config) {
-	File configFileR = SPIFFS.open("/system_config.json", FILE_READ);
+	File configFileR = LittleFS.open("/system_config.json", FILE_READ);
 	if (!configFileR) {
 		Serial.println("Failed to open system config file for reading after creating default.");
 		return;
@@ -20,7 +20,7 @@ void ConfigManager::saveSystemConfig(const systemConfigTypedef_struct &config) {
 	}
 	configFileR.close();
 	///////////////////////////////////////////////////////////////////
-	File configFile = SPIFFS.open("/system_config.json", FILE_WRITE);
+	File configFile = LittleFS.open("/system_config.json", FILE_WRITE);
 	if (!configFile) {
 		Serial.println("Failed to open system config file for writing.");
 		return;
@@ -65,7 +65,7 @@ void ConfigManager::saveSystemConfig(const systemConfigTypedef_struct &config) {
 }
 
 void ConfigManager::loadSystemConfig(systemConfigTypedef_struct &config) {
-	File configFile = SPIFFS.open("/system_config.json", FILE_READ);
+	File configFile = LittleFS.open("/system_config.json", FILE_READ);
 	if (!configFile) {
 		Serial.println("Failed to open system config file for reading.");
 		file_creat = true;
@@ -77,7 +77,7 @@ void ConfigManager::loadSystemConfig(systemConfigTypedef_struct &config) {
 		writeDefaultSystemConfig();
 	}
 	
-	configFile = SPIFFS.open("/system_config.json", FILE_READ);
+	configFile = LittleFS.open("/system_config.json", FILE_READ);
 	if (!configFile) {
 		Serial.println("Failed to open system config file for reading after creating default.");
 		return;
@@ -210,7 +210,7 @@ void ConfigManager::loadSystemConfig(systemConfigTypedef_struct &config) {
 }
 
 void ConfigManager::writeDefaultSystemConfig() {
-	File configFile = SPIFFS.open("/system_config.json", FILE_WRITE);
+	File configFile = LittleFS.open("/system_config.json", FILE_WRITE);
 	if (!configFile) {
 		Serial.println("Failed to open system config file for writing.");
 		//return;
@@ -266,7 +266,7 @@ void ConfigManager::writeDefaultSystemConfig() {
 }
 
 void ConfigManager::saveSystemData(const systemDataTypedef_struct &config) {
-	File configFile = SPIFFS.open("/system_data.json", FILE_WRITE);
+	File configFile = LittleFS.open("/system_data.json", FILE_WRITE);
 	if (!configFile) {
 		Serial.println("Failed to open system config file for writing.");
 		return;
@@ -290,7 +290,7 @@ void ConfigManager::saveSystemData(const systemDataTypedef_struct &config) {
 
 void ConfigManager::loadSystemData(systemDataTypedef_struct &strData) {
 	bool file_creat = false;
-	if (SPIFFS.exists("/system_data.json")) {
+	if (LittleFS.exists("/system_data.json")) {
 		Serial.println("system_data.json exists");
 		} else {
 		Serial.println("system_data.json does not exist");
@@ -304,7 +304,7 @@ void ConfigManager::loadSystemData(systemDataTypedef_struct &strData) {
 	}
 	
 	
-	File configFile = SPIFFS.open("/system_data.json", FILE_READ);
+	File configFile = LittleFS.open("/system_data.json", FILE_READ);
 	if (!configFile) {
 		Serial.println("Failed to open system data file for reading after creating default.");
 		return;
@@ -346,7 +346,7 @@ void ConfigManager::loadSystemData(systemDataTypedef_struct &strData) {
 }
 
 void ConfigManager::writeDefaultSystemData() {
-	File configFile = SPIFFS.open("/system_data.json", FILE_WRITE);
+	File configFile = LittleFS.open("/system_data.json", FILE_WRITE);
 	if (!configFile) {
 		Serial.println("Failed to open system config file for writing.");
 		return;
