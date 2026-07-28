@@ -11,6 +11,8 @@
     #define PIN_INPUT2 34  // 22
     #define PIN_INPUT3 39
     #define PIN_INPUT4 36
+
+    #define PIN_POTENTIOMETER 33
     // Logical names — inputs
     #define START_SENSOR        PIN_INPUT1   // strap presence / trigger
     #define CUTTER_CONFIRM      PIN_INPUT2   // cutter done sensor

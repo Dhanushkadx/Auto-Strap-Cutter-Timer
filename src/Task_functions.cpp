@@ -4,7 +4,8 @@
 
 TimerSW Timer_asiderStart_delay;
 TimerSW Timer_air_flow_delay;
-bool signalx = false;
+TimerSW Timer_cutter_timeout;
+volatile bool signalx = false;
 uint8_t pulseCount = 0;
 // high CONT
 void fn_production_idle_detect() {
@@ -55,7 +56,7 @@ void fn_productionCounter_idle_detect_timer_reset(){
 bool fn_asider() {
   // This is an aside function
   // map adc value to delay time of 5 second
-  int32_t asider_delay = map(analogRead(33), 0, 4095, 0, 3000);
+  int32_t asider_delay = map(analogRead(PIN_POTENTIOMETER), 0, 4095, 0, 3000);
   Serial.printf_P(PSTR("Asider ON:%d \n"),asider_delay);
   //delay(asider_delay); // Wait for aside delay
   while(1){
@@ -145,14 +146,23 @@ void logic_function(){
 			break;
 
 		// ── STATE 3: CUT ──────────────────────────────────────────────────
-		// Turn on air flow (cutter), wait for cutter confirmation sensor
+		// Turn on air flow (cutter), wait for cutter confirmation sensor.
+		// If confirmation doesn't arrive within 30s, abort and release hold.
 		case 3:
 			if(prev_state != now_state){
 				prev_state = now_state;
-				digitalWrite(AIR_FLOW, HIGH);          // start air/cutter
+				digitalWrite(AIR_FLOW, HIGH);
+				Timer_cutter_timeout.interval = 30000;
+				Timer_cutter_timeout.previousMillis = millis();
 			}
 			if(digitalRead(CUTTER_CONFIRM) == LOW){    // cut complete
 				now_state = 4;
+			}
+			else if(Timer_cutter_timeout.Timer_run()){  // 30s timeout — abort
+				Serial.println("cutter timeout — releasing hold");
+				digitalWrite(AIR_FLOW, LOW);
+				digitalWrite(HOLD_CYLINDER, LOW);
+				now_state = 0;
 			}
 			break;
 

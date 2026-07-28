@@ -61,6 +61,15 @@ void Task3code( void * pvParameters ){
 }
 
 
+void testCollectorCyl() {
+  for (uint8_t i = 0; i < 30; i++) {
+    digitalWrite(COLLECT_CYLINDER, HIGH);
+    delay(500);
+    digitalWrite(COLLECT_CYLINDER, LOW);
+    delay(500);
+  }
+}
+
 void relayStartupTest() {
   const uint8_t relays[] = { HOLD_CYLINDER, AIR_FLOW, COLLECT_CYLINDER, RELAY4, RELAY5, RELAY6 };
   for (uint8_t i = 0; i < 6; i++) {
@@ -98,6 +107,7 @@ void setup() {
   digitalWrite(RELAY6, LOW);
 
   //relayStartupTest();
+  //testCollectorCyl();
 
 // init SPIFFS
   if(!SPIFFS.begin(true)){
