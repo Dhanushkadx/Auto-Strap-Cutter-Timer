@@ -9,7 +9,6 @@ An ESP32-based industrial automation controller for a **timer-controlled automat
 - **MCU**: ESP32 DOIT DevKit V1
 - **Outputs**: 6 relay outputs (cutting actuators/motors)
 - **Inputs**: 4 digital inputs (sensors/switches)
-- **Display**: OLED display (SSD1306 128x64 via Adafruit GFX)
 - **LED**: NeoPixel LEDs for status indication
 - **Temperature**: MAX6675 thermocouple (likely for hot-wire or heated blade cutter)
 
@@ -45,7 +44,6 @@ An ESP32-based industrial automation controller for a **timer-controlled automat
 | Library | Purpose |
 |---|---|
 | ArduinoJson 6.21.4 | JSON config/data serialization |
-| Adafruit SSD1306 | OLED display driver |
 | ESPAsyncWebServer | Async HTTP + WebSocket server |
 | NTPClient | Network time sync |
 | Adafruit NeoPixel | RGB LED control |
@@ -61,7 +59,6 @@ An ESP32-based industrial automation controller for a **timer-controlled automat
 | `Task_functions` | `logic_function()` and `collector_fn()` task bodies |
 | `TimerSW` | Software timer abstraction |
 | `clockConfig` | NTP / RTC clock configuration |
-| `oled_display` | OLED UI rendering |
 | `web_server` | HTTP server routes |
 | `web_socket` | WebSocket handlers |
 | `tbBroker` | ThingsBoard MQTT communication |

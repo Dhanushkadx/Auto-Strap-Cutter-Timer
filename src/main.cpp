@@ -6,7 +6,6 @@
 #include "statments.h"
 #include "esp_task_wdt.h"
 #include "pinsx.h"
-#include "oled_display.h"
 #include "web_server.h"
 #include "tbBroker.h"
 #include "pixelx.h"
@@ -86,7 +85,6 @@ void setup() {
   Serial.begin(115200);
   
   Serial.println("Starting up...");
-  //setup_lcd();
 
   pinMode(START_SENSOR, INPUT);
   pinMode(CUTTER_CONFIRM, INPUT);
